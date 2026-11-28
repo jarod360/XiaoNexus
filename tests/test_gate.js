@@ -391,6 +391,17 @@ test('verified refusal gates PCM and signals exactly one owner',()=>{
  assert.equal(t.status().uiCounters.uiWaitShown,1);
  assert.equal(t.messages.length,1);assert.equal(t.messages[0].dialog_id,id);
 });
+test('new world-topic refusal only gates the complete matching OEM reply',()=>{
+ const phrase='世界这么奇妙，还有很多话题可以聊～';
+ for (const reply of [phrase,'世界这么奇妙，还有很多话题可以聊～今天聊月亮。']) {
+  const t=setup(),id=t.id('a');
+  t.event('SpeechRecognizer.Recognize',id);assert(t.rpc.exports.armdialog(id));
+  t.toast(id,reply);t.speakEvent(id,reply);
+  const p=t.owner(id);t.write(p,Uint8Array.of(1,2));t.end(p);
+  assert.equal(t.status().gateCounters.pcmDroppedBlocks,Number(reply===phrase));
+  assert.equal(t.messages.length,Number(reply===phrase));
+ }
+});
 test('normal OEM knowledge answer remains fully native',()=>{
  let t=setup(),id=t.id('b');t.event('SpeechRecognizer.Recognize',id);
  assert(t.rpc.exports.armdialog(id));t.speakEvent(id,'小爱的正常知识回答');
