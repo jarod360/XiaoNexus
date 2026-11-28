@@ -3,10 +3,26 @@ $ErrorActionPreference = 'Stop'
 function CheckExit { if ($LASTEXITCODE -ne 0) { throw "Command failed, exit code $LASTEXITCODE" } }
 New-Item -ItemType Directory -Force $Root | Out-Null
 Set-Location $Root
+Get-Command curl.exe -ErrorAction Stop | Out-Null
 function Download($Url, $Name, $Hash) {
     $p = Join-Path $Root $Name
-    if (!(Test-Path $p)) { Invoke-WebRequest -Uri $Url -OutFile $p }
-    if ($Hash -and (Get-FileHash $p -Algorithm SHA256).Hash -ne $Hash) { throw "Hash mismatch: $Name" }
+    if (Test-Path $p) {
+        if (!$Hash -or (Get-FileHash $p -Algorithm SHA256).Hash -eq $Hash) {
+            Write-Host "Using existing $Name"
+            return
+        }
+        Write-Host "Hash mismatch; downloading again: $Name"
+    }
+    Write-Host "Downloading $Name from $Url"
+    $temp = "$p.part"
+    try {
+        & curl.exe --location --fail --retry 3 --retry-delay 2 --connect-timeout 30 --output $temp $Url
+        CheckExit
+        if ($Hash -and (Get-FileHash $temp -Algorithm SHA256).Hash -ne $Hash) { throw "Hash mismatch: $Name" }
+        Move-Item -LiteralPath $temp -Destination $p -Force
+    } finally {
+        if (Test-Path $temp) { Remove-Item -LiteralPath $temp -Force }
+    }
 }
 Download 'https://github.com/daynix/UsbDk/releases/download/v1.0.22/UsbDk_1.0.22_x64.msi' 'UsbDk_1.0.22_x64.msi' '91F6F695E1E13C656024E6D3B55620BF08D8835EF05EE0496935BA6BB62466A5'
 Download 'https://github.com/topjohnwu/Magisk/releases/download/v30.7/Magisk-v30.7.apk' 'Magisk-v30.7.apk' 'E0D32D2123532860F97123D927B1BB86C4E08E6FD8A48BFC6B5BEE0AFAE9EBD5'
