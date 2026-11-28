@@ -16,6 +16,10 @@ const romUpdatePackage = "com.xiaomi.mico.romupdate"
 type androidCommand func(context.Context, string, ...string) ([]byte, error)
 
 func runAndroidCommand(ctx context.Context, name string, args ...string) ([]byte, error) {
+	// Android 8.1 ships pm/am as shell scripts without a shebang.
+	if name == "pm" || name == "am" {
+		return exec.CommandContext(ctx, "/system/bin/sh", append([]string{"/system/bin/" + name}, args...)...).CombinedOutput()
+	}
 	return exec.CommandContext(ctx, "/system/bin/"+name, args...).CombinedOutput()
 }
 
@@ -101,3 +105,4 @@ func (a *admin) serveSystemUpdate(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(state)
 }
+
