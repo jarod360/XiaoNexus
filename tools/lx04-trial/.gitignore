@@ -1,0 +1,8 @@
+private/
+backups/
+*.bin
+*.img
+*.zip
+*.log
+adb_keys
+adbkey*
