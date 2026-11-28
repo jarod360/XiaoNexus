@@ -14,7 +14,7 @@ if (!$adb) {
     if ($command) { $adb = $command.Source } else { $adb = "D:\Codex\platform-tools\adb.exe" }
 }
 if (!(Test-Path -LiteralPath $adb -PathType Leaf)) { throw "Supply the Android platform tools adb.exe with -AdbPath." }
-if ($Device -notmatch '^[A-Za-z0-9_.:-]+$') { throw "Invalid ADB serial or address" }
+if ($Device -notmatch '^[A-Za-z0-9_./:-]+$') { throw "Invalid ADB serial or address" }
 if ([bool]$TlsCertificate -ne [bool]$TlsPrivateKey) { throw "Supply both TLS files or neither." }
 if ($TlsPrivateKey -and $Device -match ':') { throw "Stage the TLS private key over USB ADB." }
 # A wireless ADB device may disappear from the host's device list between

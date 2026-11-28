@@ -22,9 +22,6 @@ if (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'bin\xiaonexus-agent') -Path
         'docs\AUTO_BRIDGE.md'
     )
 }
-if (-not $root.StartsWith('D:\Codex\', [StringComparison]::OrdinalIgnoreCase)) {
-    throw 'XiaoNexus must be unpacked under D:\Codex'
-}
 if (-not (Test-Path -LiteralPath $ADB -PathType Leaf)) { throw "ADB_NOT_FOUND: $ADB" }
 foreach ($relative in $required) {
     if (-not (Test-Path -LiteralPath (Join-Path $root $relative) -PathType Leaf)) {
