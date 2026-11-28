@@ -146,6 +146,12 @@ body{line-height:1.55;background:#eef3ef}header{background:linear-gradient(125de
     <button id="rebootDevice" class="secondary">重启 LX04</button>
   </details>
 </section>
+<section id="systemUpdateCard"><h2>系统升级</h2>
+  <p>屏蔽小爱原厂系统升级，设置在重启后保留。</p>
+  <p id="systemUpdateState" role="status">正在读取设备状态…</p>
+  <label><input id="blockSystemUpdate" type="checkbox" style="display:inline;width:auto">屏蔽系统升级</label>
+  <button id="saveSystemUpdate" disabled>保存系统升级设置</button>
+</section>
 <section id="eventCard"><h2>最近管理事件</h2><pre id="events"></pre></section>
 </div><output id="notice" role="status"></output>
 </main>
@@ -219,10 +225,35 @@ async function refresh(loadModel = false) {
 
   el("installedVersion").textContent = status.version ? "当前版本 " + status.version : "";
   renderUpdate(status.update);
-  const labels = {answer_accepted:"已接管一轮请求",answer_failed:"模型请求失败",tts_rejected:"原厂 TTS 拒绝播报",tts_accepted:"原厂 TTS 已接收播报",doorbell_blocked:"门铃优先或门铃状态暂不可用",update_available:"发现已签名版本",update_staged:"更新包已校验并暂存",update_pending:"已安排空闲时升级",update_unavailable:"更新不可用",update_insufficient_space:"升级空间不足",device_reboot_requested:"已请求重启 LX04",device_reboot_failed:"重启请求执行失败",old_updates_removed:"已清理旧版本",model_saved:"已保存 DeepSeek API 设置",rules_saved:"已保存话术",login:'管理登录',password_changed:'已更改管理密码',routing_enabled:'已启用 AI 接管',routing_disabled:'已停止 AI 接管'};
+  try {
+    const systemUpdate = await api('device/system-update');
+    el('blockSystemUpdate').checked = systemUpdate.blocked;
+    el('systemUpdateState').textContent = systemUpdate.blocked ? '已屏蔽系统升级' : '允许系统升级';
+    el('saveSystemUpdate').disabled = status.initial;
+  } catch (error) {
+    el('systemUpdateState').textContent = error.message;
+    el('saveSystemUpdate').disabled = true;
+  }
+  const labels = {system_update_blocked:"已屏蔽系统升级",system_update_allowed:"已允许系统升级",answer_accepted:"已接管一轮请求",answer_failed:"模型请求失败",tts_rejected:"原厂 TTS 拒绝播报",tts_accepted:"原厂 TTS 已接收播报",doorbell_blocked:"门铃优先或门铃状态暂不可用",update_available:"发现已签名版本",update_staged:"更新包已校验并暂存",update_pending:"已安排空闲时升级",update_unavailable:"更新不可用",update_insufficient_space:"升级空间不足",device_reboot_requested:"已请求重启 LX04",device_reboot_failed:"重启请求执行失败",old_updates_removed:"已清理旧版本",model_saved:"已保存 DeepSeek API 设置",rules_saved:"已保存话术",login:'管理登录',password_changed:'已更改管理密码',routing_enabled:'已启用 AI 接管',routing_disabled:'已停止 AI 接管'};
   el('events').textContent = (status.events || []).slice().reverse().map(event =>
     new Date(event.time).toLocaleString() + '  ' + labels[event.event]).join('\n');
 }
+el('saveSystemUpdate').onclick = async () => {
+  const button = el('saveSystemUpdate');
+  const checkbox = el('blockSystemUpdate');
+  button.disabled = true;
+  checkbox.disabled = true;
+  try {
+    const result = await api('device/system-update', {blocked: checkbox.checked});
+    checkbox.checked = result.blocked;
+    el('systemUpdateState').textContent = result.blocked ? '已屏蔽系统升级，重启后保留。' : '已允许系统升级。';
+  } catch (error) {
+    el('systemUpdateState').textContent = error.message;
+  } finally {
+    button.disabled = status.initial;
+    checkbox.disabled = false;
+  }
+};
 function action(control, handler) {
   return async event => {
     event.preventDefault();

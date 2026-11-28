@@ -7,6 +7,7 @@ permissions:
   contents: read
 jobs:
   validate:
+    if: github.repository == 'jarod520/XiaoNexus'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

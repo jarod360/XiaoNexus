@@ -4,7 +4,7 @@
 
 XiaoNexus 是面向小米带屏音箱 LX04 的社区增强项目。仍然用“小爱同学”唤醒，保留原厂语音识别、设备控制、音乐和日常服务；当原厂明确无法回答，或你希望完善上一轮知识回答时，再由 DeepSeek 接续。
 
-[功能原理](docs/ARCHITECTURE.md) · [部署说明](docs/DEPLOYMENT.md) · [版本与验证状态](docs/CURRENT_STATE.md) · [开源与致谢](#开源与致谢)
+[功能原理](docs/ARCHITECTURE.md) · [部署前试装步骤](docs/部署前试装步骤.md) · [部署说明](docs/DEPLOYMENT.md) · [版本与验证状态](docs/CURRENT_STATE.md) · [开源与致谢](#开源与致谢)
 
 ## 实机演示
 
@@ -20,6 +20,8 @@ https://github.com/user-attachments/assets/011178e0-f7f2-49d0-a0fc-03673a98d745
 - **可以继续追问和完善。** 对可关联的上一轮原厂知识回答，说“完善一下/补充一下刚才的回答”，把原问题与原答一并交给 DeepSeek 重新组织、补充或纠正。
 - **等待过程更自然。** 使用原厂思考动画，让 DeepSeek 生成答案时仍有原生等待反馈，答案就绪后再交接到回答页面。
 
+
+开发、构建、发行与设备升级使用 [jarod520/XiaoNexus](https://github.com/jarod520/XiaoNexus)。jarod360/XiaoNexus 用于同步代码。
 
 ## 从安装到第一次使用
 
@@ -127,7 +129,7 @@ DeepSeek 答案生成后，使用原厂文字页面显示内容，再调用小�
 
 目前以 **LX04 / Android 8.1 / ARMv7** 的真实原厂 APK 为适配依据，尚不能据此推定其他型号或固件通用。部署需要认证 root ADB、匹配版本的组件与独立的官方 Frida 16.6.6 android-arm 工具，小米及模型服务可在安装后的首次向导中配置。
 
-首次使用请先阅读[部署说明](docs/DEPLOYMENT.md)与[构建变体说明](docs/BUILD_VARIANTS.md)。版本包中的 Agent、Supervisor、Hook 和常驻脚本应保持匹配，保留备份和停用入口。
+首次使用请先阅读[部署前试装步骤](docs/部署前试装步骤.md) · [部署说明](docs/DEPLOYMENT.md)与[构建变体说明](docs/BUILD_VARIANTS.md)。版本包中的 Agent、Supervisor、Hook 和常驻脚本应保持匹配，保留备份和停用入口。
 
 测试进程、校验值、回滚记录与完整验收边界集中放在[当前状态](docs/CURRENT_STATE.md)、[实机交接](docs/RESIDENT_EFS_V51_5_HANDOFF.md)和[验证记录](docs/VALIDATION.md)，不把阶段性成功写成所有场景均已通过。
 

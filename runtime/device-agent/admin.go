@@ -375,6 +375,8 @@ func (a *admin) serveManagement(w http.ResponseWriter, r *http.Request) {
 		_ = os.Remove(filepath.Join(a.dir, "initial-password"))
 		a.event("password_changed")
 		w.WriteHeader(http.StatusNoContent)
+	case (r.Method == http.MethodGet || r.Method == http.MethodPost) && r.URL.Path == "/admin/device/system-update":
+		a.serveSystemUpdate(w, r)
 	case r.Method == http.MethodPost && r.URL.Path == "/admin/device/reboot":
 		var confirmed bool
 		if !readAdminJSON(w, r, &confirmed) || !confirmed {

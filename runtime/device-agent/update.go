@@ -313,7 +313,7 @@ func (a *admin) updateTrialUnconfirmed() bool {
 		strings.TrimSpace(string(active)) != installedVersion
 }
 
-const releaseRoot = "https://github.com/jarod360/XiaoNexus/releases/"
+const releaseRoot = "https://github.com/jarod520/XiaoNexus/releases/"
 
 // Set by the release build. Empty key means update requests are unavailable.
 var installedVersion, installedFlavor, updatePublicKey string
@@ -327,7 +327,7 @@ func updateHTTPClient() *http.Client {
 			}
 			switch r.URL.Hostname() {
 			case "github.com":
-				if !strings.HasPrefix(r.URL.Path, "/jarod360/XiaoNexus/releases/") {
+				if !strings.HasPrefix(r.URL.Path, "/jarod520/XiaoNexus/releases/") {
 					return errors.New("invalid release path")
 				}
 			case "release-assets.githubusercontent.com", "objects.githubusercontent.com":

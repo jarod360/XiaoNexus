@@ -10,6 +10,7 @@ permissions:
   contents: write
 jobs:
   build:
+    if: github.repository == 'jarod520/XiaoNexus'
     runs-on: ubuntu-latest
     steps:
       - name: Check out project and pinned XiaoSeek submodule
