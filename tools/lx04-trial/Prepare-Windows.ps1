@@ -24,7 +24,7 @@ function Download($Url, $Name, $Hash) {
         if (Test-Path $temp) { Remove-Item -LiteralPath $temp -Force }
     }
 }
-Download 'https://github.com/daynix/UsbDk/releases/download/v1.0.22/UsbDk_1.0.22_x64.msi' 'UsbDk_1.0.22_x64.msi' '91F6F695E1E13C656024E6D3B55620BF08D8835EF05EE0496935BA6BB62466A5'
+Download 'https://github.com/daynix/UsbDk/releases/download/v1.00-22/UsbDk_1.0.22_x64.msi' 'UsbDk_1.0.22_x64.msi' '91F6F695E1E13C656024E6D3B55620BF08D8835EF05EE0496935BA6BB62466A5'
 Download 'https://github.com/topjohnwu/Magisk/releases/download/v30.7/Magisk-v30.7.apk' 'Magisk-v30.7.apk' 'E0D32D2123532860F97123D927B1BB86C4E08E6FD8A48BFC6B5BEE0AFAE9EBD5'
 Download 'https://dl.google.com/android/repository/platform-tools_r37.0.1-win.zip' 'platform-tools.zip' ''
 if (!(Test-Path '.\platform-tools\adb.exe')) { Expand-Archive '.\platform-tools.zip' -DestinationPath $Root }
