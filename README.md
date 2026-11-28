@@ -4,7 +4,7 @@
 
 XiaoNexus 是面向小米带屏音箱 LX04 的社区增强项目。仍然用“小爱同学”唤醒，保留原厂语音识别、设备控制、音乐和日常服务；当原厂明确无法回答，或你希望完善上一轮知识回答时，再由 DeepSeek 接续。
 
-[功能原理](docs/ARCHITECTURE.md) · [部署前试装步骤](docs/部署前试装步骤.md) · [部署说明](docs/DEPLOYMENT.md) · [版本与验证状态](docs/CURRENT_STATE.md) · [开源与致谢](#开源与致谢)
+[功能原理](docs/ARCHITECTURE.md) · [部署前先RootAdb](docs/部署前试装步骤.md) · [部署说明](docs/DEPLOYMENT.md) · [版本与验证状态](docs/CURRENT_STATE.md) · [开源与致谢](#开源与致谢)
 
 Web 设置提供原厂系统升级屏蔽和小爱视频推送勿扰。勿扰可设置跨午夜时段，按北京时间执行，手机和电视继续推送。
 
