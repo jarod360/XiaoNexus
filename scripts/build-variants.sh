@@ -13,7 +13,7 @@ go test -tags doorbell ./cmd/xiaonexus-agent
 CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build -trimpath -ldflags='-s -w' -o "$OUT/xiaonexus-supervisor-armv7" ./cmd/xiaonexus-supervisor
 cp "$ROOT/runtime/frida/lx04_nexus_gate.js" "$OUT/lx04_nexus_gate.js"
 for flavor in standard doorbell; do
-  update_key=${XIAONEXUS_UPDATE_PUBLIC_KEY:-}
+  update_key=${XIAONEXUS_UPDATE_PUBLIC_KEY:-6cab32a653717b8888a7389e85e83a71c164a3e8fe4206ddc57467e1d904d08c}
   case "$update_key" in
     *[!0-9a-f]*) echo 'Invalid update public key' >&2; exit 1 ;;
   esac
@@ -54,3 +54,4 @@ done
 cd "$OUT"
 sha256sum "XiaoNexus-$VERSION-LX04-standard-armv7.tar.gz" "XiaoNexus-$VERSION-LX04-doorbell-armv7.tar.gz" > SHA256SUMS
 echo "BUILD_OK: $VERSION standard and doorbell experimental bundles (two self-checking archives)"
+
