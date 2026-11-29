@@ -40,6 +40,9 @@ fn account_request(
     let response = match response {
         Ok(r) => r,
         Err(ureq::Error::Status(_, r)) if !decode => r,
+        Err(ureq::Error::Status(status, _)) => {
+            return Err(format!("Xiaomi account service HTTP {status}"));
+        }
         _ => return Err("Xiaomi verification network request failed".into()),
     };
     let final_url =
@@ -234,6 +237,9 @@ impl Xiaomi {
                 true,
             )?
             .0;
+            if response["code"].as_i64() == Some(70022) {
+                return Err("Xiaomi login rate limited (code 70022)".into());
+            }
             if response["code"].as_i64() != Some(0) {
                 if response["captchaUrl"]
                     .as_str()

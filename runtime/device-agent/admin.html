@@ -249,7 +249,16 @@ async function api(path, payload) {
   const response = await fetch('/admin/' + path, payload === undefined ? {} : {
     method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)
   });
-  if (!response.ok) throw new Error((await response.text()).trim());
+  if (!response.ok) {
+    const message = (await response.text()).trim();
+    if (response.status === 401 && message === "login required" && !el("dashboard").hidden) {
+      signedOut();
+      const expired = "管理会话已失效，请重新登录 XiaoNexus。";
+      el("notice").textContent = expired;
+      throw new Error(expired);
+    }
+    throw new Error(message);
+  }
   if (response.status !== 204) return response.json();
 }
 function signedOut() {
@@ -552,7 +561,12 @@ function renderXiaomi() {
     working:"正在连接小米服务…", otp:"小米要求二次验证，请填写收到的验证码。",
     select:"已找到安装 XiaoNexus 的本机，请确认绑定。", authorized:"音箱已授权，可发送试播。",
     expired:"授权已过期，请重新开始。", manual_verification:"小米要求额外验证。请先在小米账号中心处理，再回来重试。",
-    login_failed:"小米登录失败，请检查账号、密码或网络。",
+    login_failed:"小米授权未完成，请核对账号或稍后重试。",
+    login_rejected:`小米账号服务拒绝登录（错误码 ${x.code}）。`,
+    account_http_failed:`小米账号服务返回 HTTP ${x.code}，请稍后重试。`,
+    login_network_failed:"音箱未能连通小米账号服务，请检查音箱网络。",
+    device_list_failed:"小米已接受登录，但读取该账号的音箱列表失败。",
+    speaker_service_failed:"已找到音箱，但小米播报服务授权失败。",
     local_speaker_not_found:"未在该账号下找到与本机标识匹配的 LX04。请确认米家里绑定的是安装 XiaoNexus 的这台音箱。",
     local_identity_unavailable:"无法读取本机标识，暂时无法绑定。",
     local_identity_ambiguous:"账号中的设备记录与本机标识匹配到多台音箱，暂时无法绑定。",

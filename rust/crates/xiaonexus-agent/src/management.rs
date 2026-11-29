@@ -211,7 +211,12 @@ pub fn handle(state: &Arc<State>, r: &Request) -> Response {
                 deadline: Instant::now() + Duration::from_secs(20),
                 cancelled: &cancelled,
             };
-            let test=transport.chat(json!({"model":model.name,"messages":[{"role":"user","content":"只回答一个字：好"}],"max_tokens":8,"stream":false}));
+            let test = transport.chat(json!({
+                "model": model.name,
+                "messages": [{"role":"user","content":"只回答一个字：好"}],
+                "max_tokens": 64,
+                "stream": false,
+            }));
             if !test.is_ok_and(|v| {
                 v["choices"][0]["message"]["content"]
                     .as_str()

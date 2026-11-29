@@ -232,7 +232,9 @@ fn authorize(
         if cancel.load(Ordering::Acquire) || Instant::now() >= deadline {
             return Err("authorization expired".into());
         }
-        let devices = client.devices()?;
+        let devices = client
+            .devices()
+            .map_err(|_| "Xiaomi device list unavailable")?;
         let serial =
             xiaonexus_platform::run_android("getprop", &["ro.serialno"]).unwrap_or_default();
         let mac = fs::read_to_string("/sys/class/net/wlan0/address").unwrap_or_default();
@@ -266,7 +268,9 @@ fn authorize(
         if did != device.did {
             return Err("device_failed".into());
         }
-        client.renew_cached_sid("xiaomiio")?;
+        client
+            .renew_cached_sid("xiaomiio")
+            .map_err(|_| "Xiaomi speaker service unavailable")?;
         let mut setup = state.xiaomi_setup.lock().unwrap();
         let a = setup
             .attempt
@@ -297,27 +301,15 @@ fn authorize(
         Ok(())
     })();
     if let Err(error) = result {
-        let status = if cancel.load(Ordering::Acquire) || Instant::now() >= deadline {
-            "expired"
-        } else if error.contains("70022") {
-            state.xiaomi_setup.lock().unwrap().next = Instant::now() + Duration::from_secs(300);
-            "rate_limited"
-        } else if error.contains("manual verification") {
-            "manual_verification"
-        } else if matches!(
-            error.as_str(),
-            "local_identity_unavailable"
-                | "local_speaker_not_found"
-                | "local_identity_ambiguous"
-                | "device_failed"
-        ) {
-            error.as_str()
-        } else if error == "save failed" {
-            "save_failed"
+        let (status, code) = if cancel.load(Ordering::Acquire) || Instant::now() >= deadline {
+            ("expired", None)
         } else {
-            "login_failed"
+            login_failure(&error)
         };
-        set_status(&state, id, json!({"state":status}));
+        if status == "rate_limited" {
+            state.xiaomi_setup.lock().unwrap().next = Instant::now() + Duration::from_secs(300);
+        }
+        set_status(&state, id, json!({"state":status,"code":code}));
     }
     if let Some(a) = state
         .xiaomi_setup
@@ -331,5 +323,64 @@ fn authorize(
     }
     if !saved {
         let _ = fs::remove_dir_all(dir);
+    }
+}
+
+fn login_failure(error: &str) -> (&str, Option<i64>) {
+    if let Some(code) = error
+        .strip_prefix("Xiaomi login rejected (code ")
+        .and_then(|s| s.strip_suffix(')'))
+        .and_then(|s| s.parse().ok())
+    {
+        return ("login_rejected", Some(code));
+    }
+    if let Some(code) = error
+        .strip_prefix("Xiaomi account service HTTP ")
+        .and_then(|s| s.parse().ok())
+    {
+        return ("account_http_failed", Some(code));
+    }
+    let status = match error {
+        "Xiaomi login rate limited (code 70022)" => "rate_limited",
+        "manual verification required" => "manual_verification",
+        "Xiaomi verification network request failed" => "login_network_failed",
+        "Xiaomi device list unavailable" => "device_list_failed",
+        "Xiaomi speaker service unavailable" => "speaker_service_failed",
+        "local_identity_unavailable"
+        | "local_speaker_not_found"
+        | "local_identity_ambiguous"
+        | "device_failed" => error,
+        "save failed" => "save_failed",
+        _ => "login_failed",
+    };
+    (status, None)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::login_failure;
+
+    #[test]
+    fn login_status_distinguishes_safe_codes_without_echoing_errors() {
+        assert_eq!(
+            login_failure("Xiaomi login rejected (code 70016)"),
+            ("login_rejected", Some(70016))
+        );
+        assert_eq!(
+            login_failure("Xiaomi account service HTTP 403"),
+            ("account_http_failed", Some(403))
+        );
+        assert_eq!(
+            login_failure("Xiaomi login rate limited (code 70022)"),
+            ("rate_limited", None)
+        );
+        assert_eq!(
+            login_failure("Xiaomi verification network request failed"),
+            ("login_network_failed", None)
+        );
+        assert_eq!(
+            login_failure("unclassified error contains private detail"),
+            ("login_failed", None)
+        );
     }
 }
