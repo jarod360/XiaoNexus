@@ -1,0 +1,15 @@
+[package]
+name = "xiaonexus-xtask"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+xiaonexus-platform = { path = "../xiaonexus-platform" }
+serde_json.workspace = true
+sha2 = "0.10"
+ed25519-dalek = { version = "2.2", features = ["pkcs8", "pem"] }
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+tar = "0.4"
+rand = "0.8"

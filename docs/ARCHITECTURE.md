@@ -5,7 +5,7 @@
 ## 当前数据流
 
 1. 原厂完成唤醒、ASR、云端 NLP 与原生设备处理。`MICO.cap` 的 `SpeechRecognizer.RecognizeResult(is_final=true)` 提供原话与 `dialog_id`；`SpeechRecognizer.Recognize` 确定原生事件来源。`System.Ack` 可能共用 ID，但**不得覆盖真正的 Recognize 来源**。
-2. `runtime/device-supervisor/main.go` 用 `parseOEM`、`router.feed` 关联最终 ASR 和上一轮知识卡。只有 `--enable` 且接收器健康才向 Frida 发送指定 `dialogId` 的 `ARM` 或显式 `ARMEXP`。
+2. `rust/crates/xiaonexus-supervisor/src/router.rs` 用 `parseOEM`、`router.feed` 关联最终 ASR 和上一轮知识卡。只有 `--enable` 且接收器健康才向 Frida 发送指定 `dialogId` 的 `ARM` 或显式 `ARMEXP`。
 3. `runtime/frida/lx04_nexus_gate.js` 检查 `SpeechSynthesizer.Speak` 是否为八条精确拒答之一；来源、ID、Owner、播放模式、codec、旧任务结束、并发和时间窗口均需符合条件，否则 **PASS ALL**。
 4. 对真正被接受的 Owner，仅阻止非空 PCM 进入 `Task.a([B)`；空数组 EOF、其他 `SpeechSynthesizer.Synthesize`（包括独立 DeepSeek TTS）正常放行。`Template.Toast` 经 `TemplateToastOperation.a(boolean,String)` 和 `AsrTtsCard.onTtsRequest(String)` 精确关联，必要时显示“请稍后……”并异步请求关闭（约 1.5 秒）；**不发 BACK、不全局静音**。
 5. Owner 门控成功后，`gate_accepted` 通知 Supervisor 以同一 `dialogId` 调用 `127.0.0.1:18765/v1/query`。`xiaonexus-agent` 经 DeepSeek 得到答案，先启动原厂 `BaikeTextActivity` 全屏显示，再通过小米 RC4 MIoT TTS 播报。

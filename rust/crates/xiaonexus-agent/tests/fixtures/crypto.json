@@ -1,0 +1,26 @@
+{
+  "source": "Independent Python hashlib and cryptography ARC4; non-production test values",
+  "security": "dGVzdCBzZWN1cml0eSBwaHJhc2UgMTIz",
+  "nonce": "MDEyMzQ1Njc4OWFi",
+  "params": {
+    "did": "123",
+    "siid": 5,
+    "aiid": 1,
+    "in": [
+      "你好"
+    ]
+  },
+  "form": {
+    "data": "USK9cNEZ5Vr2y0Z2/a+RZmJ3vBDAdnD76GSN6tlh497KSvJksBDiLvjzSkujcPIhPGNV5RPdLSnhGHeztR71vITuAOYFMiYb6Q==",
+    "rc4_hash__": "JYwvRwlBflC3X8at5Kcm/QJxlUHl/qHLG+YhAg==",
+    "signature": "6PYjTzbK9c7kqdLdUZAV+iQTJq8=",
+    "_nonce": "MDEyMzQ1Njc4OWFi",
+    "ssecurity": "dGVzdCBzZWN1cml0eSBwaHJhc2UgMTIz"
+  },
+  "password": "Fixture-Password-123",
+  "credential": {
+    "Salt": "AAECAwQFBgcICQoLDA0ODw==",
+    "Hash": "Rl8ZtQ4TjmqKA3TBT8VvM+3IGuDFNnynKcFj9gLe96g=",
+    "Initial": false
+  }
+}

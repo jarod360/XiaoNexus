@@ -1,56 +1,105 @@
-name: Publish signed LX04 release
+name: Publish signed Rust LX04 release
+
 on:
+  push:
+    branches: [main]
+    paths:
+      - "rust/**"
+      - "runtime/**"
+      - "experiments/frida-rust-binding/**"
+      - ".github/workflows/frida-core-armv7.yml"
+      - ".github/workflows/publish-lx04.yml"
+      - VERSION
   workflow_dispatch:
-    inputs:
-      version:
-        description: Exact version in VERSION, for example V51.7.7
-        required: true
-        type: string
+
 permissions:
   contents: read
+
 concurrency:
-  group: lx04-release
+  group: rust-runtime-${{ github.ref }}
   cancel-in-progress: false
-env:
-  XIAONEXUS_UPDATE_PUBLIC_KEY: '6cab32a653717b8888a7389e85e83a71c164a3e8fe4206ddc57467e1d904d08c'
+
 jobs:
-  build:
-    if: github.repository == 'jarod360/XiaoNexus' && github.ref == 'refs/heads/main'
+  frida-core:
+    uses: ./.github/workflows/frida-core-armv7.yml
+
+  windows-installer:
+    if: github.repository == 'jarod520/XiaoNexus' && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.1'
+      - name: Build Windows installer
+        working-directory: rust
+        run: cargo build --locked --release -p xiaonexus-xtask
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: rust/target/release/xiaonexus-xtask.exe
+          if-no-files-found: error
+
+  candidate:
+    if: github.repository == 'jarod520/XiaoNexus' && github.ref == 'refs/heads/main'
+    needs: [windows-installer, frida-core]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          submodules: recursive
           persist-credentials: false
-      - uses: actions/setup-go@v5
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          go-version-file: legacy/XiaoSeek/client/go.mod
-          cache-dependency-path: legacy/XiaoSeek/client/go.sum
-      - uses: actions/setup-node@v4
+          toolchain: '1.100.1'
+          components: rustfmt
+          targets: armv7-linux-androideabi
+      - name: Validate Rust workspace and Frida Hooks
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml --all -- --check
+          cargo test --manifest-path rust/Cargo.toml --locked --workspace
+          node tests/test_gate.js
+          node tests/test_native_wait.js
+      - uses: actions/download-artifact@v4
         with:
-          node-version: '22'
-      - name: Verify requested version and build
-        env:
-          RELEASE_VERSION: ${{ inputs.version }}
+          name: windows-installer
+          path: .build
+      - uses: actions/download-artifact@v4
+        with:
+          name: frida-core-local-armv7
+          path: .build/frida-core
+      - name: Package Android 8.1 ARMv7 candidates
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$RELEASE_VERSION" =~ ^V(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})$ ]]
-          test "$RELEASE_VERSION" = "$(tr -d '\r\n' < VERSION)"
-          node tests/test_gate.js
-          node tests/test_native_wait.js
-          sh scripts/build-variants.sh
+          ndk_zip="$RUNNER_TEMP/android-ndk-r27c-linux.zip"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://dl.google.com/android/repository/android-ndk-r27c-linux.zip -o "$ndk_zip"
+          # Google's published checksum for the Linux NDK r27c distribution.
+          printf '%s  %s\n' '090e8083a715fdb1a3e402d0763c388abb03fb4e' "$ndk_zip" | sha1sum -c -
+          unzip -q "$ndk_zip" -d "$RUNNER_TEMP"
+          export ANDROID_NDK_HOME="$RUNNER_TEMP/android-ndk-r27c"
+          ndk="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64"
+          test -x "$ndk/bin/armv7a-linux-androideabi27-clang"
+          (cd .build/frida-core && sha256sum -c SHA256SUMS)
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/frida/frida/releases/download/16.6.6/frida-inject-16.6.6-android-arm.xz |
+            xz -dc > .build/frida-inject
+          XIAONEXUS_RUST_FRIDA="$PWD/.build/frida-core/xiaonexus-frida" \
+            cargo run --manifest-path rust/Cargo.toml --locked --release -p xiaonexus-xtask -- \
+            build "$PWD" "$PWD/dist" "$PWD/.build/frida-inject" "$PWD/.build/xiaonexus-xtask.exe"
       - uses: actions/upload-artifact@v4
         with:
-          name: lx04-release-packages
+          name: rust-lx04-armv7-candidates
           if-no-files-found: error
           path: |
-            dist/XiaoNexus-*-LX04-standard-armv7.tar.gz
-            dist/XiaoNexus-*-LX04-doorbell-armv7.tar.gz
+            dist/XiaoNexus-*-LX04-*-armv7.tar.gz
             dist/SHA256SUMS
+
   publish:
-    needs: build
-    if: github.repository == 'jarod360/XiaoNexus' && github.ref == 'refs/heads/main'
+    needs: candidate
+    if: github.repository == 'jarod520/XiaoNexus' && github.ref == 'refs/heads/main'
     environment: lx04-release
     runs-on: ubuntu-latest
     permissions:
@@ -59,48 +108,56 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.1'
       - uses: actions/download-artifact@v4
         with:
-          name: lx04-release-packages
+          name: rust-lx04-armv7-candidates
           path: dist
-      - name: Verify and sign both LX04 packages
+      - name: Sign both Rust packages
+        id: sign
         env:
-          RELEASE_VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
           SIGNING_KEY: ${{ secrets.LX04_RELEASE_SIGNING_KEY_PEM }}
-        shell: bash
         run: |
           set -euo pipefail
-          test -n "$SIGNING_KEY" || { echo 'Missing lx04-release signing secret'; exit 1; }
+          version="$(tr -d '\r\n' < rust/VERSION)"
+          [[ "$version" =~ ^V[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$version" = "$(tr -d '\r\n' < VERSION)"
+          if existing="$(gh release view "$version" --repo "$GITHUB_REPOSITORY" --json isDraft,targetCommitish 2>/dev/null)"; then
+            if [[ "$(jq -r .isDraft <<< "$existing")" == false ]]; then
+              echo "Already released: $version"
+              exit 0
+            fi
+            test "$(jq -r .targetCommitish <<< "$existing")" = "$GITHUB_SHA"
+          fi
+          test -n "$SIGNING_KEY"
+          (cd dist && sha256sum -c SHA256SUMS)
           umask 077
           key="$(mktemp)"
           trap 'rm -f -- "$key"' EXIT
           printf '%s\n' "$SIGNING_KEY" > "$key"
           unset SIGNING_KEY
-          public_der="$(openssl pkey -in "$key" -pubout -outform DER | xxd -p -c 256)"
-          test "$public_der" = "302a300506032b6570032100${XIAONEXUS_UPDATE_PUBLIC_KEY}" || {
-            echo 'Signing key does not match the public key pinned on LX04'; exit 1;
-          }
-          (cd dist && sha256sum -c SHA256SUMS)
           for flavor in standard doorbell; do
-            python3 scripts/sign-lx04-update.py "dist/XiaoNexus-$RELEASE_VERSION-LX04-$flavor-armv7.tar.gz" --key "$key"
+            cargo run --manifest-path rust/Cargo.toml --locked --release -p xiaonexus-xtask -- \
+              sign "dist/XiaoNexus-$version-LX04-$flavor-armv7.tar.gz" "$key"
             openssl pkeyutl -verify -rawin -pubin -inkey <(openssl pkey -in "$key" -pubout) \
               -in "dist/lx04-$flavor.json" -sigfile "dist/lx04-$flavor.json.sig"
           done
-      - name: Publish release after all assets are attached
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Publish after all assets are attached
+        if: steps.sign.outputs.version != ''
         env:
-          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_VERSION: ${{ steps.sign.outputs.version }}
           GH_TOKEN: ${{ github.token }}
-        shell: bash
         run: |
           set -euo pipefail
-          title="XiaoNexus $RELEASE_VERSION · LX04"
-          if [[ "$RELEASE_VERSION" == V52.0.0 ]]; then
-            title="XiaoNexus V52.0 RC · LX04"
-          elif [[ "$RELEASE_VERSION" == V52.0.1 || "$RELEASE_VERSION" == V52.0.2 || "$RELEASE_VERSION" == V52.0.3 || "$RELEASE_VERSION" == V52.0.4 || "$RELEASE_VERSION" == V52.0.5 || "$RELEASE_VERSION" == V52.0.6 || "$RELEASE_VERSION" == V52.0.7 || "$RELEASE_VERSION" == V52.0.8 || "$RELEASE_VERSION" == V52.0.9 || "$RELEASE_VERSION" == V52.0.10 || "$RELEASE_VERSION" == V52.0.11 || "$RELEASE_VERSION" == V52.0.12 || "$RELEASE_VERSION" == V52.0.13 || "$RELEASE_VERSION" == V52.0.14 || "$RELEASE_VERSION" == V52.0.15 || "$RELEASE_VERSION" == V52.0.16 || "$RELEASE_VERSION" == V52.0.17 || "$RELEASE_VERSION" == V52.0.18 || "$RELEASE_VERSION" == V52.0.19 ]]; then
-            title="XiaoNexus $RELEASE_VERSION RC · LX04"
+          if ! gh release view "$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --draft --title "XiaoNexus $RELEASE_VERSION · LX04 Rust" --generate-notes
           fi
-          gh release create "$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --draft --title "$title" --generate-notes \
+          gh release upload "$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" --clobber \
             "dist/XiaoNexus-$RELEASE_VERSION-LX04-standard-armv7.tar.gz" \
             "dist/XiaoNexus-$RELEASE_VERSION-LX04-doorbell-armv7.tar.gz" \
             dist/lx04-standard.json dist/lx04-standard.json.sig \

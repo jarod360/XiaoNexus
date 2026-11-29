@@ -25,7 +25,7 @@
   var targetedMode = null; // refusal, or explicit opt-in expand
   var armedUI = false;
   var armedUIMode = 'hide';
-  var WAIT_TEXT = '请稍等……';
+  var WAIT_TEXT = '请稍候……';
   var WAIT_MS = 1500;
   var activeWait = null;
 
@@ -177,6 +177,8 @@
     '这个问题我还在学习中，先聊点别的吧',
     '被难住了诶，看来我还要再学习一下',
     '对不起，我还在学习中！',
+    '世界这么奇妙，还有很多话题可以聊～',
+    '小爱暂不支持该操作',
     '不知道咋说，你还是去百度上看看大家的评价吧。',
     '非常好用呀，具体你可以到小米商城了解详情。'
   ];
@@ -876,7 +878,7 @@
           if (allowGate) { gateStats.gateOwners++; note('GATE_OWNER_ACCEPTED');
             if (reservationUi && reservationText) markUi(id, reservationText, reservationUiMode);
             if (targetedDialog === id) {
-              try { send({kind:'gate_accepted', dialog_id:id, purpose:targetedMode === 'expand' ? 'expand' : 'refusal'}); }
+              try { emitHostLine(JSON.stringify({type:'send',payload:{kind:'gate_accepted',dialog_id:id,purpose:targetedMode === 'expand' ? 'expand' : 'refusal'}})); }
               catch (_) { note('HOST_EVENT_UNAVAILABLE'); }
             }
           }

@@ -1,0 +1,76 @@
+name: Frida Core ARMv7 experiment
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    if: github.repository == 'jarod520/XiaoNexus' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.1'
+          targets: armv7-linux-androideabi
+      - name: Build local-only Core and LX04 test host
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ANDROID_NDK_ROOT="$RUNNER_TEMP/android-ndk-r25c"
+          curl -fLsS --retry 3 https://dl.google.com/android/repository/android-ndk-r25c-linux.zip -o "$RUNNER_TEMP/ndk.zip"
+          printf '%s  %s\n' '53af80a1cce9144025b81c78c8cd556bff42bd0e' "$RUNNER_TEMP/ndk.zip" | sha1sum -c -
+          unzip -q "$RUNNER_TEMP/ndk.zip" -d "$RUNNER_TEMP"
+          source_tree="$RUNNER_TEMP/frida"
+          git clone -q --depth=1 --branch 16.6.6 https://github.com/frida/frida.git "$source_tree"
+          test "$(git -C "$source_tree" rev-parse HEAD)" = 055e667aa7c8c51a53b133b498af1512e2f880e7
+          (
+            cd "$source_tree"
+            ./configure --host=android-arm -- \
+              -Dfrida_tools=disabled -Dfrida_python=disabled \
+              -Dgadget=disabled -Dserver=disabled -Dportal=disabled -Dinject=disabled \
+              -Dfrida-gum:quickjs=enabled -Dfrida-gum:v8=disabled -Dfrida-gum:database=disabled \
+              -Dfrida-gum:frida_java_bridge=enabled -Dfrida-gum:frida_objc_bridge=disabled -Dfrida-gum:frida_swift_bridge=disabled \
+              -Dfrida-core:local_backend=enabled -Dfrida-core:connectivity=disabled \
+              -Dfrida-core:fruity_backend=disabled -Dfrida-core:droidy_backend=disabled -Dfrida-core:socket_backend=disabled \
+              -Dfrida-core:barebone_backend=disabled -Dfrida-core:compiler_backend=disabled \
+              -Dfrida-core:compat=disabled -Dfrida-core:devkits=core
+            make -j2
+          )
+          kit="$source_tree/build/subprojects/frida-core/src/devkit"
+          test -s "$kit/libfrida-core.a"
+          test -s "$kit/frida-core.h"
+          probe="$PWD/experiments/frida-rust-binding"
+          vendor="$probe/vendor/frida-rust"
+          mkdir -p "$vendor" "$RUNNER_TEMP/frida-output"
+          curl -fLsS --retry 3 https://codeload.github.com/frida/frida-rust/tar.gz/refs/tags/v0.16.0 -o "$RUNNER_TEMP/binding.tar.gz"
+          printf '%s  %s\n' '32871235c1200d743ca9f5c65d35cfb63a71bfde87186d1579f7a05e03022ccc' "$RUNNER_TEMP/binding.tar.gz" | sha256sum -c -
+          tar -xf "$RUNNER_TEMP/binding.tar.gz" --strip-components=1 -C "$vendor"
+          patch -d "$vendor" -p1 -i "$probe/frida-v0.16.0.patch"
+          cp "$kit/frida-core.h" "$vendor/frida-sys/frida-core.h"
+          printf '%s\n' 'libclang==18.1.1 --hash=sha256:c533091d8a3bbf7460a00cb6c1a71da93bffe148f172c7d03b1c31fbf8aa2a0b' |
+            python3 -m pip install --target "$RUNNER_TEMP/libclang" --no-deps --only-binary=:all: --require-hashes -r /dev/stdin
+          ndk="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64"
+          builtins="$("$ndk/bin/clang" --print-resource-dir)/lib/linux/libclang_rt.builtins-arm-android.a"
+          test -f "$builtins"
+          export LIBCLANG_PATH="$RUNNER_TEMP/libclang/clang/native"
+          export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER="$ndk/bin/armv7a-linux-androideabi27-clang"
+          export BINDGEN_EXTRA_CLANG_ARGS_armv7_linux_androideabi="--target=armv7a-linux-androideabi27 --sysroot=$ndk/sysroot -I$kit"
+          export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_RUSTFLAGS="-Lnative=$kit -llog -ldl -lm -latomic -Clink-arg=$builtins"
+          cargo build --manifest-path "$probe/Cargo.toml" --locked --release --target armv7-linux-androideabi --bins
+          out="$RUNNER_TEMP/frida-output"
+          cp "$probe/target/armv7-linux-androideabi/release/"{xiaonexus-frida,xn-frida-binding-probe} "$out/"
+          "$ndk/bin/llvm-readelf" -h "$out/xiaonexus-frida"
+          (cd "$out" && sha256sum xiaonexus-frida xn-frida-binding-probe > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frida-core-local-armv7
+          path: ${{ runner.temp }}/frida-output/
+          if-no-files-found: error

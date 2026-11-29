@@ -4,7 +4,9 @@
 
 XiaoNexus 是面向小米带屏音箱 LX04 的社区增强项目。仍然用“小爱同学”唤醒，保留原厂语音识别、设备控制、音乐和日常服务；当原厂明确无法回答，或你希望完善上一轮知识回答时，再由 DeepSeek 接续。
 
-[功能原理](docs/ARCHITECTURE.md) · [部署说明](docs/DEPLOYMENT.md) · [版本与验证状态](docs/CURRENT_STATE.md) · [开源与致谢](#开源与致谢)
+[功能原理](docs/ARCHITECTURE.md) · [部署前先获取RootAdb步骤](docs/部署前先获取RootAdb步骤.md) · [部署说明](docs/DEPLOYMENT.md) · [版本与验证状态](docs/CURRENT_STATE.md) · [开源与致谢](#开源与致谢)
+
+Web 设置提供原厂系统升级屏蔽和小爱视频推送勿扰。勿扰可设置跨午夜时段，按北京时间执行，手机和电视继续推送。
 
 ## 实机演示
 
@@ -21,17 +23,18 @@ https://github.com/user-attachments/assets/011178e0-f7f2-49d0-a0fc-03673a98d745
 - **等待过程更自然。** 使用原厂思考动画，让 DeepSeek 生成答案时仍有原生等待反馈，答案就绪后再交接到回答页面。
 
 
+开发、构建、发行与设备升级使用 [jarod520/XiaoNexus](https://github.com/jarod520/XiaoNexus)。jarod360/XiaoNexus 用于同步代码。
+
 ## 从安装到第一次使用
 
-1. **准备 LX04。** 需要已有 root 的 LX04、Android Platform Tools 和官方 Frida 16.6.6 android-arm 的 `frida-inject`。从 Releases 下载适合设备的 ARMv7 安装包并解压。带门铃联动的设备选 Doorbell，其他选 Standard。
-2. **安装并打开配置页。** 在解压目录用 PowerShell 运行下列命令。在安装器显示的网址打开网页，使用它显示的一次性初始密码登录。USB ADB 首次配置使用电脑本机的 `http://127.0.0.1:18765/`，局域网管理使用 HTTPS。
+1. **准备 LX04。** 准备已有 root 的 LX04 和 Android Platform Tools。从官方 Releases 下载 ARMv7 安装包并完整解压。带门铃联动的设备选 Doorbell，其他选 Standard。安装包内含 Frida。
+2. **安装并打开配置页。** 在解压目录运行以下命令。把设备序列号换成 adb devices 显示的 USB 序列号或已连接的 IP:5555。
 
-   ```powershell
-   .\Install_Resident_LX04.ps1 -Device '<ADB 序列号>' -FridaInjector '<frida-inject 路径>'
-   .\Install_Resident_LX04.ps1 -Device '<ADB 序列号>' -Activate
-   ```
+   ~~~powershell
+   .\XiaoNexus-Install.exe install --adb 'D:\LX04\platform-tools\adb.exe' --device '<ADB 序列号>'
+   ~~~
 
-   如需在同一局域网用手机或电脑管理，在第一条安装命令添加 `-TlsCertificate '<PEM 证书>' -TlsPrivateKey '<PEM 私钥>'`。证书须覆盖音箱的局域网 IP，并受浏览器信任。配置后直接打开 `https://<LX04-IP>:8765/`，也可以从 `http://<LX04-IP>/` 跳转到 HTTPS。
+   打开安装器输出的本机管理页 http://127.0.0.1:28865/。初次安装使用安装器显示的初始密码。
 3. **设置管理密码。** 输入两次至少 8 个字符的新密码，然后用新密码重新登录。
 4. **授权小米并选择音箱。** 填写绑定音箱的小米账号和密码。按页面提示填写短信或邮箱验证码，并确认绑定列表中的本机。每个 XiaoNexus 实例只允许绑定安装了它的那台 LX04。
 5. **配置并测试 DeepSeek。** 填写 API 地址、模型名和自己的密钥，点击「写入配置」和「测试连接」。已有配置的设备可直接测试，地址不变时密钥留空即可沿用。
@@ -52,14 +55,11 @@ LX04 启用 AI 接管后，唤醒「小爱同学」即可直接说以下口令�
 
 ### 维护者从 GitHub 发布
 
-从本仓库下载并安装的官方包会从 `jarod360/XiaoNexus` 的 GitHub Releases 检查更新。设备只接受与自身构建变体匹配、版本号更高且能通过内置公钥验证的更新。
+官方包从 jarod520/XiaoNexus 的 Releases 检查更新。设备验证版本、变体、签名和摘要。
 
-官方维护者在仓库设置中建立 `lx04-release` Environment，限制为 `main`，并将与设备公钥匹配的 Ed25519 PEM 私钥配置为 `LX04_RELEASE_SIGNING_KEY_PEM` 环境密钥。工作流需要能在无交互的情况下读取该 Secret。
+同时更新 VERSION 和 rust/VERSION 并提交到 main 后，GitHub Actions 构建 Standard 和 Doorbell 两种 Rust 包、运行测试、用 lx04-release 环境中的 LX04_RELEASE_SIGNING_KEY_PEM 签名。资产全部上传后公开 Release。新功能在开发分支验证。
 
-验收通过后，在 GitHub Actions 打开「Publish signed LX04 release」，选择 `main`，输入与 `VERSION` 相同的版本。Actions 编译两种 ARMv7 包并运行测试，检查签名公钥是否与设备信任的公钥一致，然后签名。所有文件上传到草稿后才公开 Release。已存在同名 Release 时先检查其资产，发布工作流不会直接覆盖。
-
-完成签名并公开后，设备才能检查到该版本。用于在线更新的标签采用 `V主版本.次版本.修订号`，例如 `V52.0.6`。[官方 GitHub Releases](https://github.com/jarod360/XiaoNexus/releases)
-
+[官方 GitHub Releases](https://github.com/jarod520/XiaoNexus/releases)
 ### Fork 的独立更新渠道
 
 当前发布工作流只在官方仓库运行，客户端也固定使用官方仓库和公钥。Fork 后即使在自己的仓库创建 Release，现有客户端仍会查询官方仓库。
@@ -83,7 +83,7 @@ LX04 启用 AI 接管后，唤醒「小爱同学」即可直接说以下口令�
 
 ### 精确替换拒答，保留其他声音
 
-成功门控的拒答任务可以改为“请稍等……”提示，抑制对应任务的拒答音频。处理范围限定在已关联的对话和音频任务，保留其他播放、结束标记和独立的 DeepSeek 播报。
+成功门控的拒答任务可以改为“请稍候……”提示，抑制对应任务的拒答音频。处理范围限定在已关联的对话和音频任务，保留其他播放、结束标记和独立的 DeepSeek 播报。
 
 来源不明、并发冲突、接收器不可用或条件失配时，优先放行原厂。它不是全局静音，也不承诺任何未知拒答话术都必定被拦截。
 
@@ -127,7 +127,7 @@ DeepSeek 答案生成后，使用原厂文字页面显示内容，再调用小�
 
 目前以 **LX04 / Android 8.1 / ARMv7** 的真实原厂 APK 为适配依据，尚不能据此推定其他型号或固件通用。部署需要认证 root ADB、匹配版本的组件与独立的官方 Frida 16.6.6 android-arm 工具，小米及模型服务可在安装后的首次向导中配置。
 
-首次使用请先阅读[部署说明](docs/DEPLOYMENT.md)与[构建变体说明](docs/BUILD_VARIANTS.md)。版本包中的 Agent、Supervisor、Hook 和常驻脚本应保持匹配，保留备份和停用入口。
+首次使用请先阅读[部署前试装步骤](docs/部署前试装步骤.md) · [部署说明](docs/DEPLOYMENT.md)与[构建变体说明](docs/BUILD_VARIANTS.md)。版本包中的 Agent、Supervisor、Hook 和常驻脚本应保持匹配，保留备份和停用入口。
 
 测试进程、校验值、回滚记录与完整验收边界集中放在[当前状态](docs/CURRENT_STATE.md)、[实机交接](docs/RESIDENT_EFS_V51_5_HANDOFF.md)和[验证记录](docs/VALIDATION.md)，不把阶段性成功写成所有场景均已通过。
 

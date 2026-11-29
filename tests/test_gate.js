@@ -97,7 +97,17 @@ function setup(unblock = true, useURLPrompt = false) {
     }
     return obj;
   }
-  const sandbox={console:{log(){}},Java:{use:n=>{if(!methods[n])throw Error('missing mock '+n);return methods[n]},perform:cb=>cb(),cast,retain:task=>task===cardObject?{dismissForce:()=>{dismissRequests++},$dispose(){}}:({equals:that=>that===task,$dispose(){}})},rpc,setTimeout:fakeTimeout,clearTimeout:fakeClearTimeout,send:(m)=>{if(Array.isArray(m))controlMessages.push(m);else messages.push(m)},Date:{now:()=>now},Map,Object,String,Number,Error,Array,Boolean};
+  function send(message) {
+    assert.equal(message[0], 'frida:stdout');
+    controlMessages.push(message);
+    if (message[1].startsWith('{')) {
+      const decoded = JSON.parse(message[1]);
+      assert.equal(decoded.type, 'send');
+      assert.equal(decoded.payload.kind, 'gate_accepted');
+      messages.push(decoded.payload);
+    }
+  }
+  const sandbox={console:{log(){}},Java:{use:n=>{if(!methods[n])throw Error('missing mock '+n);return methods[n]},perform:cb=>cb(),cast,retain:task=>task===cardObject?{dismissForce:()=>{dismissRequests++},$dispose(){}}:({equals:that=>that===task,$dispose(){}})},rpc,setTimeout:fakeTimeout,clearTimeout:fakeClearTimeout,send,Date:{now:()=>now},Map,Object,String,Number,Error,Array,Boolean};
   vm.runInNewContext(scriptText,sandbox,{filename:'lx04_v50_gate.js'});
   sandbox.Java.scheduleOnMainThread=cb=>cb();
   if (unblock) rpc.exports.onFridaStdin('UNBLOCK');
@@ -178,7 +188,7 @@ test('historically omitted refusal is now correctly gated',()=>{let t=setup(),id
 test('ARM WAIT replaces refusal with wait label, not original refusal',()=>{
   let t=setup(),id=t.id('a');assert(t.rpc.exports.armwait());orig(t,id,REF);
   let p=t.owner(id);t.toast(id,REF);let x=t.counts();
-  assert.deepEqual(x.shownTexts,['请稍等……']);assert.equal(t.status().uiCounters.uiWaitShown,1);
+  assert.deepEqual(x.shownTexts,['请稍候……']);assert.equal(t.status().uiCounters.uiWaitShown,1);
   assert.equal(t.status().uiCounters.uiSuppressed,0);t.end(p);
 });
 test('ARM WAIT requests scoped dismiss after 1500ms, not before',()=>{
@@ -198,7 +208,7 @@ test('independent Synthesize does not consume ARM WAIT',()=>{
   let t=setup(),n=t.id('a'),r=t.id('b');t.rpc.exports.armwait();
   native(t,n,'外部语音');let p=t.owner(n);t.write(p,Uint8Array.of(1));t.end(p);
   assert(t.status().armed);orig(t,r,REF);let q=t.owner(r);t.toast(r,REF);
-  assert.equal(t.counts().shownTexts[0],'请稍等……');t.end(q);
+  assert.equal(t.counts().shownTexts[0],'请稍候……');t.end(q);
 });
 test('ARM BOTH remains pure suppression without wait label',()=>{
   let t=setup(),id=t.id('c');t.rpc.exports.armboth();orig(t,id,REF);
@@ -223,7 +233,7 @@ const ALL_REFUSALS = [
 ALL_REFUSALS.forEach((sentence,i)=>test('OEM eight-text whitelist #'+(i+1),()=>{
   let t=setup(),id=t.id((i+1).toString(16));t.rpc.exports.armwait();orig(t,id,sentence);
   let p=t.owner(id);t.toast(id,sentence);t.write(p,Uint8Array.of(4,5));t.end(p);
-  assert.deepEqual(t.counts().shownTexts,['请稍等……']);
+  assert.deepEqual(t.counts().shownTexts,['请稍候……']);
   assert.equal(t.status().gateCounters.pcmDroppedBlocks,1);
   assert.equal(t.status().counters.exactRefusalReplies,1);
 }));
@@ -231,20 +241,20 @@ test('real log comma-plus-space matches eight-text whitelist',()=>{
   let t=setup(),id=t.id('1');t.rpc.exports.armwait();
   let canonical=ALL_REFUSALS[5], logText='这个问题我还在学习中， 先聊点别的吧';
   orig(t,id,logText);let p=t.owner(id);t.toast(id,canonical);
-  assert.deepEqual(t.counts().shownTexts,['请稍等……']);
+  assert.deepEqual(t.counts().shownTexts,['请稍候……']);
   assert.equal(t.status().counters.exactRefusalReplies,1);t.end(p);
 });
 test('punctuation typography only, not partial sentence',()=>{
   let t=setup(),id=t.id('2');t.rpc.exports.armwait();
   orig(t,id,'对不起, 我还在学习中!');let p=t.owner(id);t.toast(id,ALL_REFUSALS[7]);
-  assert.equal(t.counts().shownTexts[0],'请稍等……');
+  assert.equal(t.counts().shownTexts[0],'请稍候……');
   assert.equal(t.status().gateCounters.gateOwners,1);t.end(p);
 });
 test('Toast before Speak after Recognize replaces label; later PCM is gated',()=>{
   let t=setup(),id=t.id('3');t.rpc.exports.armwait();
   t.event('SpeechRecognizer.Recognize',id);t.event('System.Ack',id);
   t.toast(id,ALL_REFUSALS[5]);
-  assert.deepEqual(t.counts().shownTexts,['请稍等……']);
+  assert.deepEqual(t.counts().shownTexts,['请稍候……']);
   let s=t.status();assert.equal(s.uiCounters.uiEarlyBeforeSpeak,1);assert(s.armed);assert(s.uiEarlyPending);
   t.speakEvent(id,ALL_REFUSALS[5]);let p=t.owner(id);t.write(p,Uint8Array.of(1));t.end(p);
   s=t.status();assert.equal(s.gateCounters.pcmDroppedBlocks,1);
@@ -296,7 +306,7 @@ test('one early Toast locks arm to its dialogId only',()=>{
   let t=setup(),first=t.id('b'),second=t.id('c');t.rpc.exports.armwait();
   t.event('SpeechRecognizer.Recognize',first);t.toast(first,ALL_REFUSALS[5]);
   t.event('SpeechRecognizer.Recognize',second);t.toast(second,ALL_REFUSALS[2]);
-  assert.deepEqual(t.counts().shownTexts,['请稍等……',ALL_REFUSALS[2]]);
+  assert.deepEqual(t.counts().shownTexts,['请稍候……',ALL_REFUSALS[2]]);
   t.speakEvent(second,ALL_REFUSALS[2]);let q=t.owner(second);t.write(q,Uint8Array.of(1));t.end(q);
   assert.equal(t.status().gateCounters.pcmDroppedBlocks,0);
   assert(t.status().armed);
@@ -318,7 +328,7 @@ test('exact refusal Toast after UI arm timeout remains OEM',()=>{
 test('duplicate Toast from same dialog does not extend wait time',()=>{
   let t=setup(),id=t.id('f');t.rpc.exports.armwait();t.event('SpeechRecognizer.Recognize',id);
   t.toast(id,ALL_REFUSALS[5]);t.advance(900);t.toast(id,ALL_REFUSALS[5]);
-  assert.deepEqual(t.counts().shownTexts,['请稍等……']);
+  assert.deepEqual(t.counts().shownTexts,['请稍候……']);
   t.advance(600);assert.equal(t.counts().dismissRequests,1);
 });
 test('UI pre-match but audio task unqualified exposes explicit risk counter',()=>{
@@ -390,6 +400,28 @@ test('verified refusal gates PCM and signals exactly one owner',()=>{
  assert.equal(t.status().gateCounters.pcmDroppedBlocks,1);
  assert.equal(t.status().uiCounters.uiWaitShown,1);
  assert.equal(t.messages.length,1);assert.equal(t.messages[0].dialog_id,id);
+});
+test('new world-topic refusal only gates the complete matching OEM reply',()=>{
+ const phrase='世界这么奇妙，还有很多话题可以聊～';
+ for (const reply of [phrase,'世界这么奇妙，还有很多话题可以聊～今天聊月亮。']) {
+  const t=setup(),id=t.id('a');
+  t.event('SpeechRecognizer.Recognize',id);assert(t.rpc.exports.armdialog(id));
+  t.toast(id,reply);t.speakEvent(id,reply);
+  const p=t.owner(id);t.write(p,Uint8Array.of(1,2));t.end(p);
+  assert.equal(t.status().gateCounters.pcmDroppedBlocks,Number(reply===phrase));
+  assert.equal(t.messages.length,Number(reply===phrase));
+ }
+});
+test('unsupported-operation refusal only gates the complete matching OEM reply',()=>{
+ const phrase='小爱暂不支持该操作';
+ for (const reply of [phrase,'小爱暂不支持该操作今天聊月亮。']) {
+  const t=setup(),id=t.id('a');
+  t.event('SpeechRecognizer.Recognize',id);assert(t.rpc.exports.armdialog(id));
+  t.toast(id,reply);t.speakEvent(id,reply);
+  const p=t.owner(id);t.write(p,Uint8Array.of(1,2));t.end(p);
+  assert.equal(t.status().gateCounters.pcmDroppedBlocks,Number(reply===phrase));
+  assert.equal(t.messages.length,Number(reply===phrase));
+ }
 });
 test('normal OEM knowledge answer remains fully native',()=>{
  let t=setup(),id=t.id('b');t.event('SpeechRecognizer.Recognize',id);

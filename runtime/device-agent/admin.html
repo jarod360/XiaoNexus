@@ -4,21 +4,86 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>XiaoNexus · LX04 管理</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#edf1ee;color:#152820;font:16px system-ui,sans-serif}header{background:#17372b;color:#fff;padding:48px max(24px,calc((100% - 760px)/2)) 64px}header p{margin:0;color:#bbd8ca;letter-spacing:.12em}h1{font-size:clamp(28px,6vw,48px);margin:.3em 0 0}main{max-width:808px;margin:-24px auto 32px;padding:0 24px}section{background:#fff;padding:24px;border-radius:16px;margin-bottom:16px;box-shadow:0 5px 24px #132e2210}h2{margin-top:0}textarea{display:block;width:100%;margin:6px 0 14px;border-radius:8px;padding:10px;font:inherit}label,input{display:block}input{width:100%;padding:12px;border:1px solid #79958a;border-radius:8px;margin:6px 0 14px;font:inherit}button{background:#205844;border:0;border-radius:8px;color:white;padding:10px 16px;cursor:pointer;font:inherit}button:disabled{opacity:.5;cursor:default}output{display:block;margin:0 0 12px;color:#813e18}pre{white-space:pre-wrap;max-height:240px;overflow:auto}aside{margin-bottom:16px;color:#813e18}
-details summary{cursor:pointer;font-weight:700}details[open] summary{margin-bottom:14px}.active-rules{margin:6px 0 8px;color:#38564a;overflow-wrap:anywhere}.active-rules ul{margin:4px 0;padding-inline-start:22px}.built-in{font-size:.9em;color:#38564a}
-button,select{min-height:44px}button.secondary{color:#205844;background:#e5f0e9}button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #4d9e78;outline-offset:2px}
-body{line-height:1.55;background:#eef3ef}header{background:linear-gradient(125deg,#14372a,#266447)}h2,h3{line-height:1.25}h2{font-size:1.32rem;margin-bottom:12px}section>p{margin:8px 0 16px}details{margin:12px 0}select{width:100%;padding:8px;margin:6px 0 14px;font:inherit;border:1px solid #79958a;border-radius:8px;background:white}.muted{color:#426354}.actions{display:flex;flex-wrap:wrap;gap:8px}.step{font-size:.9rem;font-weight:700;color:#205844;letter-spacing:.04em}
-#notice:not(:empty){position:sticky;bottom:12px;z-index:1;background:#fff4e9;border:1px solid #d0a084;border-radius:10px;padding:10px 14px}
-@media(max-width:520px){main{padding:0 12px}section{padding:18px}header{padding:28px 20px 50px}}
+:root {
+  color-scheme: light;
+  --ink: #182c33;
+  --muted: #4c6269;
+  --border: #d9e3e5;
+  --soft: #f3f7f7;
+  --accent: #076b61;
+  --gutter: clamp(16px, 4vw, 36px);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: #eef3f4; color: var(--ink); font: 16px/1.55 system-ui, sans-serif; }
+.masthead { background: #122b33; color: #fff; border-bottom: 1px solid #2a4951; }
+.masthead-inner, main { max-width: 1160px; margin: auto; padding-inline: var(--gutter); }
+.masthead-inner { display: flex; align-items: center; gap: 16px; min-height: 82px; padding-block: 16px; }
+.masthead h1 { margin: 0; font-size: clamp(1.25rem, 4vw, 1.65rem); line-height: 1.2; }
+.masthead p { margin: 2px 0 0; color: #bad5d5; font-size: .85rem; }
+.device-label { margin-left: auto; color: #d4ecea; border: 1px solid #55747a; border-radius: 6px; padding: 4px 10px; font: .8rem/1.4 ui-monospace, monospace; }
+main { padding-block: clamp(18px, 4vw, 40px) 40px; }
+#dashboard { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+section { min-width: 0; padding: clamp(18px, 3vw, 26px); border: 1px solid var(--border); border-radius: 14px; background: #fff; }
+#overview { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; background: #dff0ed; border-color: #b7d8d2; }
+#overview p { margin: 8px 0 0; color: #335a56; }
+#overview .actions { margin: 0; }
+#overview .secondary { background: #f5fbfa; }
+#overview .step { margin: 0 0 6px; font-size: .86rem; font-weight: 700; }
+#login { max-width: 410px; margin: clamp(20px, 7vw, 80px) auto 0; }
+#login button { width: 100%; margin-top: 6px; }
+h2, h3 { line-height: 1.25; }
+h2 { margin: 0 0 10px; font-size: 1.23rem; }
+section > p { margin: 8px 0 14px; }
+.muted, .built-in, .active-rules { color: var(--muted); }
+.built-in { font-size: .9rem; }
+label { display: block; }
+input:not([type=checkbox]), textarea, select {
+  display: block; width: 100%; min-width: 0; margin: 6px 0 14px; padding: 10px 12px;
+  border: 1px solid #8da5aa; border-radius: 8px; background: #fff; color: inherit; font: inherit;
+}
+input:not([type=checkbox]), select { min-height: 44px; }
+textarea { resize: vertical; }
+.check-row { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+input[type=checkbox] { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.clock-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+.clock-grid input { margin-bottom: 0; }
+button { min-height: 44px; padding: 9px 15px; border: 1px solid transparent; border-radius: 8px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+button:hover:not(:disabled) { filter: brightness(.93); }
+button.secondary { border-color: #d0e1e1; background: #e9f2f2; color: #244c4e; }
+button:disabled { opacity: .55; cursor: default; }
+button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #168379; outline-offset: 2px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+details { margin-top: 14px; padding: 11px 0 0; border-top: 1px solid var(--border); }
+summary { cursor: pointer; font-weight: 650; }
+details[open] > summary { margin-bottom: 12px; }
+.active-rules { margin: 6px 0 8px; overflow-wrap: anywhere; }
+.active-rules ul { margin: 4px 0; padding-inline-start: 22px; }
+.card-status, pre { background: var(--soft); border-radius: 8px; padding: 9px 12px; }
+.card-status { color: #34585d; font-size: .9rem; }
+pre { margin-bottom: 0; max-height: 240px; white-space: pre-wrap; overflow: auto; overflow-wrap: anywhere; }
+pre:empty { display: none; }
+aside, output { color: #813e18; }
+aside { margin-bottom: 16px; }
+#notice:not(:empty) { display: block; position: sticky; bottom: 12px; z-index: 1; margin-top: 16px; padding: 10px 14px; background: #fff4e9; border: 1px solid #d0a084; border-radius: 10px; }
+@media (max-width: 760px) {
+  #dashboard { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .masthead-inner { min-height: 68px; }
+}
+@media (max-width: 350px) {
+  .clock-grid { grid-template-columns: minmax(0, 1fr); }
+}
 </style>
-<header><p>XIAONEXUS / LX04</p><h1>本机管理</h1></header>
+<header class="masthead"><div class="masthead-inner"><div><h1>XiaoNexus</h1><p>本机管理</p></div><span class="device-label">LX04</span></div></header>
 <main>
 <section id="login"><h2>登录</h2><form id="signin"><label>管理密码<input type="password" name="password" required autocomplete="current-password"></label><button>登录</button></form></section>
 <div id="dashboard" hidden>
-<section>
-  <p class="step" id="setupStep" hidden></p>
-  <h2 id="dashboardTitle">设备概览</h2>
-  <p id="routingState"></p>
+<section id="overview">
+  <div>
+    <p class="step" id="setupStep" hidden></p>
+    <h2 id="dashboardTitle">设备概览</h2>
+    <p id="routingState"></p>
+  </div>
   <div class="actions"><button id="routing">切换</button><button class="secondary" id="logout">退出登录</button></div>
 </section>
 <section id="xiaomiCard" hidden>
@@ -67,6 +132,28 @@ body{line-height:1.55;background:#eef3ef}header{background:linear-gradient(125de
     </form>
   </details>
 </section>
+<section id="pushDNDCard"><h2>门铃推送</h2>
+  <p>控制小爱的门铃视频和来访语音，手机与电视继续推送。定时勿扰按北京时间设置，支持跨午夜时段。</p>
+  <form id="pushDNDForm">
+    <label class="check-row"><input id="doorbellPushEnabled" type="checkbox" checked>开启门铃推送</label>
+    <label class="check-row"><input id="pushDNDEnabled" type="checkbox">启用定时勿扰</label>
+    <label class="check-row"><input id="dndScreenOff" type="checkbox">时段内息屏</label>
+    <label class="check-row"><input id="brightenDoorbellVideo" type="checkbox">门铃视频时亮屏并提亮</label>
+    <p class="muted">息屏和停推可独立设置。允许显示的门铃视频可以临时唤醒屏幕，结束后恢复原亮度或继续息屏。</p>
+    <div class="clock-grid">
+      <label>开始时间<input id="pushDNDStart" type="time" required></label>
+      <label>结束时间<input id="pushDNDEnd" type="time" required></label>
+    </div>
+    <p id="pushDNDState" class="card-status" role="status">正在读取设置…</p>
+    <button id="savePushDND" disabled>保存门铃推送设置</button>
+  </form>
+</section>
+<section id="systemUpdateCard"><h2>系统升级</h2>
+  <p>屏蔽小爱原厂系统升级，设置在重启后保留。</p>
+  <label class="check-row"><input id="blockSystemUpdate" type="checkbox">屏蔽系统升级</label>
+  <p id="systemUpdateState" class="card-status" role="status">正在读取设备状态…</p>
+  <button id="saveSystemUpdate" disabled>保存</button>
+</section>
 <section id="rulesCard">
   <h2>自定义话术</h2>
   <button type="button" id="readRules">读取配置</button>
@@ -82,6 +169,8 @@ body{line-height:1.55;background:#eef3ef}header{background:linear-gradient(125de
       <li>这个问题我还在学习中，先聊点别的吧</li>
       <li>被难住了诶，看来我还要再学习一下</li>
       <li>对不起，我还在学习中！</li>
+      <li>世界这么奇妙，还有很多话题可以聊～</li>
+      <li>小爱暂不支持该操作</li>
       <li>不知道咋说，你还是去百度上看看大家的评价吧。</li>
       <li>非常好用呀，具体你可以到小米商城了解详情。</li>
       <li>小爱没有用过〈设备或品牌名〉的产品，小米的产品非常好用，推荐你使用哦～</li>
@@ -124,14 +213,8 @@ body{line-height:1.55;background:#eef3ef}header{background:linear-gradient(125de
     </form>
   </details>
 </section>
-<section id="passwordCard"><h2>更改管理密码</h2><details id="passwordPanel"><summary>展开密码表单</summary><aside id="initial" hidden>首次登录请更改初始密码，并妥善保存新密码。改密后请重新登录。</aside><form id="changePassword">
-  <div id="currentPasswordRow" hidden><label>当前密码<input id="currentPassword" name="current-password" type="password" required autocomplete="current-password"></label></div>
-  <label>新密码（至少 8 个字符）<input id="newPassword" name="new-password" type="password" required minlength="8" autocomplete="new-password"></label>
-  <label>确认新密码<input id="confirmPassword" name="confirm-new-password" type="password" required minlength="8" autocomplete="new-password"></label>
-  <label><input id="showPasswords" type="checkbox" style="display:inline;width:auto;margin:0 6px 12px 0">显示输入的密码</label>
-  <button>保存新密码</button>
-</form></details></section>
-<section id="updateCard"><h2>软件更新</h2><p id="installedVersion"></p><p id="updateState"></p><button id="checkUpdate">检查更新</button> <button id="stageUpdate">下载并校验</button> <button id="applyUpdate">空闲时安装</button>
+<section id="updateCard"><h2>软件更新</h2><p id="installedVersion"></p><p id="updateState"></p>
+  <div class="actions"><button id="checkUpdate">检查更新</button><button id="stageUpdate">下载并校验</button><button id="applyUpdate">空闲时安装</button></div>
   <details id="oldUpdates">
     <summary>清理旧版本</summary>
     <p>新版日常使用确认正常后，可以删除旧安装包来释放空间。删除后，这些版本不能再从本机恢复。</p>
@@ -146,12 +229,20 @@ body{line-height:1.55;background:#eef3ef}header{background:linear-gradient(125de
     <button id="rebootDevice" class="secondary">重启 LX04</button>
   </details>
 </section>
+<section id="passwordCard"><h2>更改管理密码</h2><details id="passwordPanel"><summary>展开密码表单</summary><aside id="initial" hidden>首次登录请更改初始密码，并妥善保存新密码。改密后请重新登录。</aside><form id="changePassword">
+  <div id="currentPasswordRow" hidden><label>当前密码<input id="currentPassword" name="current-password" type="password" required autocomplete="current-password"></label></div>
+  <label>新密码（至少 8 个字符）<input id="newPassword" name="new-password" type="password" required minlength="8" autocomplete="new-password"></label>
+  <label>确认新密码<input id="confirmPassword" name="confirm-new-password" type="password" required minlength="8" autocomplete="new-password"></label>
+  <label class="check-row"><input id="showPasswords" type="checkbox">显示输入的密码</label>
+  <button>保存新密码</button>
+</form></details></section>
 <section id="eventCard"><h2>最近管理事件</h2><pre id="events"></pre></section>
 </div><output id="notice" role="status"></output>
 </main>
 <script>
 const el = id => document.getElementById(id);
 let status;
+let pushDNDLoaded = false;
 let xiaomiTimer;
 let xiaomiOptions = "";
 async function api(path, payload) {
@@ -206,6 +297,7 @@ function renderModel(model) {
 }
 async function refresh(loadModel = false) {
   status = await api('status');
+  if (pushDNDLoaded) el('savePushDND').disabled = status.initial;
   el('login').hidden = true;
   el('dashboard').hidden = false;
   el('initial').hidden = !status.initial;
@@ -219,10 +311,74 @@ async function refresh(loadModel = false) {
 
   el("installedVersion").textContent = status.version ? "当前版本 " + status.version : "";
   renderUpdate(status.update);
-  const labels = {answer_accepted:"已接管一轮请求",answer_failed:"模型请求失败",tts_rejected:"原厂 TTS 拒绝播报",tts_accepted:"原厂 TTS 已接收播报",doorbell_blocked:"门铃优先或门铃状态暂不可用",update_available:"发现已签名版本",update_staged:"更新包已校验并暂存",update_pending:"已安排空闲时升级",update_unavailable:"更新不可用",update_insufficient_space:"升级空间不足",device_reboot_requested:"已请求重启 LX04",device_reboot_failed:"重启请求执行失败",old_updates_removed:"已清理旧版本",model_saved:"已保存 DeepSeek API 设置",rules_saved:"已保存话术",login:'管理登录',password_changed:'已更改管理密码',routing_enabled:'已启用 AI 接管',routing_disabled:'已停止 AI 接管'};
+  if (!pushDNDLoaded) {
+    try {
+      const dnd = await api('device/push-dnd');
+      el('doorbellPushEnabled').checked = dnd.push_enabled !== false;
+      el('pushDNDEnabled').checked = dnd.enabled;
+      el('dndScreenOff').checked = dnd.screen_off === true;
+      el('brightenDoorbellVideo').checked = dnd.brighten_video === true;
+      el('pushDNDStart').value = dnd.start;
+      el('pushDNDEnd').value = dnd.end;
+      el('pushDNDState').textContent = pushDNDMessage(dnd);
+      el('savePushDND').disabled = status.initial;
+      pushDNDLoaded = true;
+    } catch (error) {
+      el('pushDNDState').textContent = error.message;
+    }
+  }
+  try {
+    const systemUpdate = await api('device/system-update');
+    el('blockSystemUpdate').checked = systemUpdate.blocked;
+    el('systemUpdateState').textContent = systemUpdate.blocked ? '已屏蔽系统升级' : '允许系统升级';
+    el('saveSystemUpdate').disabled = status.initial;
+  } catch (error) {
+    el('systemUpdateState').textContent = error.message;
+    el('saveSystemUpdate').disabled = true;
+  }
+  const labels = {push_dnd_saved:"已保存视频推送勿扰时段",system_update_blocked:"已屏蔽系统升级",system_update_allowed:"已允许系统升级",answer_accepted:"已接管一轮请求",answer_failed:"模型请求失败",tts_rejected:"原厂 TTS 拒绝播报",tts_accepted:"原厂 TTS 已接收播报",doorbell_blocked:"门铃优先或门铃状态暂不可用",update_available:"发现已签名版本",update_staged:"更新包已校验并暂存",update_pending:"已安排空闲时升级",update_unavailable:"更新不可用",update_insufficient_space:"升级空间不足",device_reboot_requested:"已请求重启 LX04",device_reboot_failed:"重启请求执行失败",old_updates_removed:"已清理旧版本",model_saved:"已保存 DeepSeek API 设置",rules_saved:"已保存话术",login:'管理登录',password_changed:'已更改管理密码',routing_enabled:'已启用 AI 接管',routing_disabled:'已停止 AI 接管'};
   el('events').textContent = (status.events || []).slice().reverse().map(event =>
-    new Date(event.time).toLocaleString() + '  ' + labels[event.event]).join('\n');
+    new Date(event.time).toLocaleString() + '  ' + labels[event.event]).join('\n') || '暂无管理事件';
 }
+function pushDNDMessage(dnd) {
+  return dnd.push_enabled === false ? '门铃推送已关闭，视频和来访语音均不播放' : !dnd.enabled ? '门铃推送已开启，定时勿扰已关闭' : dnd.active ? '当前处于勿扰时段，视频和来访语音均不播放' : '门铃推送已开启，等待设定的勿扰时段';
+}
+el('pushDNDForm').onsubmit = async event => {
+  event.preventDefault();
+  const button = el('savePushDND');
+  button.disabled = true;
+  try {
+    const dnd = await api('device/push-dnd', {
+      push_enabled: el('doorbellPushEnabled').checked,
+      enabled: el('pushDNDEnabled').checked,
+      screen_off: el('dndScreenOff').checked,
+      brighten_video: el('brightenDoorbellVideo').checked,
+      start: el('pushDNDStart').value,
+      end: el('pushDNDEnd').value
+    });
+    el('pushDNDState').textContent = pushDNDMessage(dnd);
+  } catch (error) {
+    el('pushDNDState').textContent = error.message;
+  } finally {
+    button.disabled = status.initial;
+  }
+};
+el('saveSystemUpdate').onclick = async () => {
+  const button = el('saveSystemUpdate');
+  const checkbox = el('blockSystemUpdate');
+  button.disabled = true;
+  checkbox.disabled = true;
+  try {
+    const result = await api('device/system-update', {blocked: checkbox.checked});
+    checkbox.checked = result.blocked;
+    el('systemUpdateState').textContent = result.blocked ? '已屏蔽系统升级，重启后保留。' : '已允许系统升级。';
+  } catch (error) {
+    el('systemUpdateState').textContent = error.message;
+  } finally {
+    button.disabled = status.initial;
+    checkbox.disabled = false;
+  }
+};
 function action(control, handler) {
   return async event => {
     event.preventDefault();
@@ -380,6 +536,12 @@ function renderSetup() {
   el("updateCard").hidden = firstRun;
   el("eventCard").hidden = firstRun;
   el("passwordCard").hidden = !status.initial && firstRun;
+  const password = el("passwordCard");
+  if (status.initial && el("overview").nextElementSibling !== password) {
+    el("overview").after(password);
+  } else if (!status.initial && password.nextElementSibling !== el("eventCard")) {
+    el("eventCard").before(password);
+  }
   if (!bound && status.protected && !status.initial) el("xiaomiEdit").open = true;
   if (bound && (!status.model.keySet || (status.setup && !status.modelTested))) el("modelEdit").open = true;
 }
